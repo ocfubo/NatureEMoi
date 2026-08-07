@@ -103,34 +103,42 @@ export default function NouveauVoyagePage() {
           <h2 className="section-title" style={{ fontSize: "1.5rem" }}>
             Mode de création
           </h2>
-          <div className="mode-grid">
+          <div className="mode-grid" role="radiogroup" aria-label="Mode de création">
             <button
               type="button"
+              role="radio"
+              aria-checked={mode === "automatique"}
               className={`mode-choice ${mode === "automatique" ? "selected" : ""}`}
               onClick={() => setMode("automatique")}
             >
-              <h2>Mode automatique</h2>
-              <p>
+              <span className="mode-choice-title">Mode automatique</span>
+              <span className="mode-choice-desc">
                 Questionnaire guidé en 8 étapes : dates, parcours, activités,
                 logement, santé, transport, budget, visa & guide.
-              </p>
+              </span>
             </button>
             <button
               type="button"
+              role="radio"
+              aria-checked={mode === "manuel"}
               className={`mode-choice ${mode === "manuel" ? "selected" : ""}`}
               onClick={() => setMode("manuel")}
             >
-              <h2>Mode manuel</h2>
-              <p>
+              <span className="mode-choice-title">Mode manuel</span>
+              <span className="mode-choice-desc">
                 Le client présente son projet librement — mêmes données, formulé
                 comme un brief de voyage.
-              </p>
+              </span>
             </button>
           </div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading || !mode}
+          >
             {loading ? "Création…" : "Continuer"}
           </button>
         </div>

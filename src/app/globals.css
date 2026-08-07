@@ -359,15 +359,24 @@ textarea {
   box-shadow: 0 20px 40px rgba(42, 111, 122, 0.12);
 }
 
-.mode-choice h2 {
+.mode-choice-title {
+  display: block;
   font-family: var(--font-display), serif;
   margin: 0 0 0.5rem;
   font-size: 1.6rem;
+  font-weight: 600;
 }
 
-.mode-choice p {
+.mode-choice-desc {
+  display: block;
   margin: 0;
   color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.mode-choice.selected {
+  outline: 2px solid var(--sea);
+  background: rgba(42, 111, 122, 0.06);
 }
 
 .form-panel {
