@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ModeVoyage {
+  manuel
+  automatique
+}
+
+enum StatutVoyage {
+  brouillon
+  en_cours
+  confirme
+}
+
+enum OrigineActivite {
+  predefinie
+  ajoutee_client
+}
+
+enum TypeLogement {
+  hotel
+  ryokan
+  auberge_jeunesse
+  autre
+}
+
+enum StatutGuide {
+  non_demande
+  en_recherche
+  attribue
+}
+
+enum TypeVol {
+  direct
+  escale
+}
+
+model Client {
+  id           String   @id @default(uuid()) @db.Uuid
+  nom          String
+  prenom       String
+  email        String
+  telephone    String?
+  dateCreation DateTime @default(now()) @map("date_creation")
+  voyages      Voyage[]
+
+  @@map("client")
+}
+
+model Voyage {
+  id                    String       @id @default(uuid()) @db.Uuid
+  clientId              String       @map("client_id") @db.Uuid
+  nomDossier            String       @map("nom_dossier")
+  mode                  ModeVoyage
+  statut                StatutVoyage @default(brouillon)
+  dateDebut             DateTime?    @map("date_debut") @db.Date
+  dateFin               DateTime?    @map("date_fin") @db.Date
+  budgetTotal           Decimal?     @map("budget_total") @db.Decimal(12, 2)
+  montantDejaEpargne    Decimal?     @map("montant_deja_epargne") @db.Decimal(12, 2)
+  epargneMensuelle      Decimal?     @map("epargne_mensuelle") @db.Decimal(12, 2)
+  typeVol               TypeVol?     @map("type_vol")
+  consentementSante     Boolean      @default(false) @map("consentement_sante")
+  dateCreation          DateTime     @default(now()) @map("date_creation")
+
+  client         Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  voyageurs      Voyageur[]
+  animaux        AnimalCompagnie[]
+  villes         VilleEtape[]
+  activites      Activite[]
+  logements      Logement[]
+  visaGuide      VisaGuide?
+
+  @@unique([nomDossier])
+  @@index([statut])
+  @@index([clientId])
+  @@map("voyage")
+}
+
+model Voyageur {
+  id              String  @id @default(uuid()) @db.Uuid
+  voyageId        String  @map("voyage_id") @db.Uuid
+  /// Chiffré au repos (AES-256-GCM)
+  allergies       String?
+  /// Chiffré au repos (AES-256-GCM)
+  alimentsExclus  String? @map("aliments_exclus")
+  mobiliteReduite Boolean @default(false) @map("mobilite_reduite")
+  poussette       Boolean @default(false)
+
+  voyage Voyage @relation(fields: [voyageId], references: [id], onDelete: Cascade)
+
+  @@index([voyageId])
+  @@map("voyageur")
+}
+
+model AnimalCompagnie {
+  id           String  @id @default(uuid()) @db.Uuid
+  voyageId     String  @map("voyage_id") @db.Uuid
+  race         String?
+  /// Chiffré au repos (AES-256-GCM)
+  vaccinsAJour Boolean? @map("vaccins_a_jour")
+  /// Chiffré au repos (AES-256-GCM)
+  nomsVaccins  String?  @map("noms_vaccins")
+
+  voyage Voyage @relation(fields: [voyageId], references: [id], onDelete: Cascade)
+
+  @@index([voyageId])
+  @@map("animal_compagnie")
+}
+
+model VilleEtape {
+  id       String @id @default(uuid()) @db.Uuid
+  voyageId String @map("voyage_id") @db.Uuid
+  nomVille String @map("nom_ville")
+  ordre    Int
+  nbJours  Int    @map("nb_jours")
+
+  voyage    Voyage     @relation(fields: [voyageId], references: [id], onDelete: Cascade)
+  activites Activite[]
+  logements Logement[]
+
+  @@index([voyageId])
+  @@map("ville_etape")
+}
+
+model Activite {
+  id           String          @id @default(uuid()) @db.Uuid
+  voyageId     String          @map("voyage_id") @db.Uuid
+  villeEtapeId String?         @map("ville_etape_id") @db.Uuid
+  titre        String
+  origine      OrigineActivite
+
+  voyage     Voyage      @relation(fields: [voyageId], references: [id], onDelete: Cascade)
+  villeEtape VilleEtape? @relation(fields: [villeEtapeId], references: [id], onDelete: SetNull)
+
+  @@index([voyageId])
+  @@map("activite")
+}
+
+model Logement {
+  id           String       @id @default(uuid()) @db.Uuid
+  voyageId     String       @map("voyage_id") @db.Uuid
+  villeEtapeId String       @map("ville_etape_id") @db.Uuid
+  type         TypeLogement
+
+  voyage     Voyage     @relation(fields: [voyageId], references: [id], onDelete: Cascade)
+  villeEtape VilleEtape @relation(fields: [villeEtapeId], references: [id], onDelete: Cascade)
+
+  @@index([voyageId])
+  @@map("logement")
+}
+
+model VisaGuide {
+  id                    String       @id @default(uuid()) @db.Uuid
+  voyageId              String       @unique @map("voyage_id") @db.Uuid
+  typeVisaRecommande    String?      @map("type_visa_recommande")
+  souhaiteGuide         Boolean      @default(false) @map("souhaite_guide")
+  statutAttributionGuide StatutGuide @default(non_demande) @map("statut_attribution_guide")
+
+  voyage Voyage @relation(fields: [voyageId], references: [id], onDelete: Cascade)
+
+  @@map("visa_guide")
+}
